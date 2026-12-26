@@ -14,13 +14,17 @@ from routes.habit_routes import router as habit_router
 from routes import calendar_routes
 
 
+# MongoDB connection and application lifespan
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    await db.command("ping")
 
-    await db["users"].create_index("email", unique=True)
+    # Check MongoDB connection (synchronous PyMongo)
+    db.command("ping")
 
-    await db["tasks"].create_index([
+    # Create indexes
+    db["users"].create_index("email", unique=True)
+
+    db["tasks"].create_index([
         ("user_id", 1),
         ("createdAt", -1)
     ])
@@ -29,9 +33,11 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    await client.close()
+    # Close MongoDB connection
+    client.close()
 
 
+# Initialize FastAPI
 app = FastAPI(
     title="PlanMate API",
     description="PlanMate Backend",
@@ -40,21 +46,36 @@ app = FastAPI(
 )
 
 
-frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+# Allowed frontend domains
+frontend_url = os.getenv(
+    "FRONTEND_URL",
+    "https://plan-mate-frontend.vercel.app"
+)
 
+allowed_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://plan-mate-frontend.vercel.app",
+    "https://planyourday.com",
+    "https://www.planyourday.com",
+]
+
+# Include additional frontend URL from Render environment
+if frontend_url not in allowed_origins:
+    allowed_origins.append(frontend_url)
+
+
+# CORS configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        frontend_url
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"]
+    allow_headers=["*"],
 )
 
 
+# Home route
 @app.get("/")
 async def home():
     return {
@@ -63,6 +84,7 @@ async def home():
     }
 
 
+# Register API routers
 app.include_router(user_router)
 app.include_router(task_router)
 app.include_router(setup_router)
