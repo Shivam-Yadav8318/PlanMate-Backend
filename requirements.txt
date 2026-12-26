@@ -1,7 +1,6 @@
-
 fastapi
 uvicorn[standard]
-pymongo[srv]
+pymongo[srv]>=4.13,<5
 python-dotenv
 PyJWT
 pwdlib[argon2]
