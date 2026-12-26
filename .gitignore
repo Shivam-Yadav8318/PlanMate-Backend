@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Node (if accidentally present)
+node_modules/
+dist/
+
+# Editor
+.vscode/
+.idea/
+.DS_Store
