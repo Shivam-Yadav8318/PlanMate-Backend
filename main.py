@@ -1,4 +1,6 @@
+
 from contextlib import asynccontextmanager
+import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,12 +14,12 @@ from routes.habit_routes import router as habit_router
 from routes import calendar_routes
 
 
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await db.command("ping")
 
     await db["users"].create_index("email", unique=True)
+
     await db["tasks"].create_index([
         ("user_id", 1),
         ("createdAt", -1)
@@ -38,11 +40,14 @@ app = FastAPI(
 )
 
 
+frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
-        "http://127.0.0.1:5173"
+        "http://127.0.0.1:5173",
+        frontend_url
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -53,7 +58,8 @@ app.add_middleware(
 @app.get("/")
 async def home():
     return {
-        "message": "Welcome to PlanMate API"
+        "message": "Welcome to PlanMate API",
+        "status": "running"
     }
 
 
